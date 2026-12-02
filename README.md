@@ -6,7 +6,7 @@ Pick the items you want to craft in ARC Raiders and see exactly which base mater
 
 - Searchable item picker with icons, filter by type
 - Multiple items with quantities, totals combined
-- Base materials and intermediate crafts view
+- Base materials, full breakdown tree and intermediate crafts views
 - "Have" column for your stash, copyable shortage list
 - NL / EN language toggle
 - Works on desktop and mobile, data saved in your browser

@@ -67,7 +67,7 @@ table{width:100%;border-collapse:collapse}
 th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
 td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 th.n,td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-td.it{display:flex;gap:10px;align-items:center;line-height:1.2}
+td.it>div{display:flex;gap:10px;align-items:center;line-height:1.2}
 td.short{font-weight:700;color:var(--acc)}
 td.done{color:var(--ok);font-weight:600}
 td input[type=number]{width:72px;min-height:38px}
@@ -77,9 +77,20 @@ td input[type=number]{width:72px;min-height:38px}
 .sum .bad b{color:var(--acc)}
 label.tg{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer;min-height:44px}
 label.tg input{width:20px;height:20px;accent-color:var(--sup)}
+ul.tree,ul.tree ul{list-style:none;margin:0;padding:0}
+ul.tree ul{margin-inline-start:16px;padding-inline-start:14px;border-inline-start:2px solid var(--line)}
+ul.tree>li{border:1px solid var(--line);border-radius:9px;background:var(--field);padding:8px 10px;margin-bottom:10px}
+.nd{display:flex;gap:10px;align-items:center;padding:5px 0;line-height:1.2}
+.nd b{font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right;flex:none}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;background:var(--card);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.base{color:var(--sup);border-color:var(--sup)}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+details>summary .nd::before{content:'▸';color:var(--mute);width:12px;flex:none;transition:transform .15s}
+details[open]>summary .nd::before{transform:rotate(90deg)}
+.nd.leaf::before{content:'';width:12px;flex:none}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 32px;color:var(--mute);font-size:13px}
 footer a{color:inherit}
-@media(max-width:600px){section{padding:14px}th,td{padding:6px 3px}.ic.s{width:30px;height:30px}td input[type=number]{width:58px}td.it{gap:7px;font-size:14px}}
+@media(max-width:600px){section{padding:14px}th,td{padding:6px 3px}.ic.s{width:30px;height:30px}td input[type=number]{width:58px}td.it>div{gap:7px;font-size:14px}#plan li{grid-template-columns:auto minmax(0,1fr)}#plan .qty{grid-column:1/-1}.tabs{width:100%}.tabs button{flex:1;padding:8px 2px;font-size:14px}.nd{gap:7px}.nd b{min-width:2.2em}ul.tree ul{margin-inline-start:8px;padding-inline-start:8px}.ic.l{width:52px;height:52px}}
 @media(prefers-reduced-motion:no-preference){#plan li{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(-4px)}}}
 </style>
 </head>
@@ -106,6 +117,7 @@ footer a{color:inherit}
     <h2 id="h-need" style="margin:0" data-i="hNeed"></h2>
     <div class="tabs" role="group" aria-label="View">
       <button id="tBase" aria-pressed="true" data-i="tBase"></button>
+      <button id="tTree" aria-pressed="false" data-i="tTree"></button>
       <button id="tMid" aria-pressed="false" data-i="tMid"></button>
     </div>
   </div>
@@ -130,12 +142,12 @@ const craftable=ITEMS.filter(i=>i.rc);
 const TYPES=['*',...[...new Set(craftable.map(i=>i.t))].sort()];
 let S={list:[],stock:{},deep:true,view:'base'};let type='*',sel=-1,matches=[];
 const $=id=>document.getElementById(id);
-const L={nl:{sub:'Kies wat je wilt maken, zie welke basismaterialen je moet verzamelen.',hPlan:'Wat wil je maken?',ph:'Zoek item, bv. Anvil, Shield, Bandage…',planEmpty:'Nog niets gekozen. Zoek hierboven een item en kies het uit de lijst.',hNeed:'Benodigd',tBase:'Basismaterialen',tMid:'Tussenstappen',deep:'Volledig terugrekenen tot basismateriaal',copy:'Kopieer tekortlijst',clr:'Wis voorraad',all:'Alles',
+const L={nl:{sub:'Kies wat je wilt maken, zie welke basismaterialen je moet verzamelen.',hPlan:'Wat wil je maken?',ph:'Zoek item, bv. Anvil, Shield, Bandage…',planEmpty:'Nog niets gekozen. Zoek hierboven een item en kies het uit de lijst.',hNeed:'Benodigd',tBase:'Basismaterialen',tMid:'Tussenstappen',tTree:'Opbouw',baseTag:'basismateriaal',crafts:n=>`${n} craft${n>1?'s':''}`,hintTree:'Volledige opbouw per item, van eindproduct tot basismateriaal. Klik op een stap om in of uit te klappen. Je voorraad wordt hier niet afgetrokken.',deep:'Volledig terugrekenen tot basismateriaal',copy:'Kopieer tekortlijst',clr:'Wis voorraad',all:'Alles',
 syncLocal:'Lijst bewaard op dit toestel',syncOk:'Gesynchroniseerd tussen je toestellen',syncFail:'Sync mislukt, lokaal bewaard',bp:'blueprint',none:'Geen items gevonden',per:n=>`maakt ${n} per craft`,bpNeed:'blueprint nodig',less:'Minder',more:'Meer',qty:'Aantal',del:'verwijder',stock:'Voorraad',
 sShort:'materialen te kort',sTot:'stuks nog te verzamelen',sMid:'tussen-crafts',emptyNeed:'Voeg een item toe om de materialen te zien.',hMat:'Materiaal',hNeedC:'Nodig',hHave:'Heb ik',hShort:'Tekort',hMid:'Tussenproduct',hCrafts:'Crafts',noMid:'Geen tussenproducten nodig: alles wordt rechtstreeks uit basismateriaal gemaakt.',
 hintBase:'Vul bij "Heb ik" in wat je in je stash hebt. Voorraad van tussenproducten (tab Tussenstappen) telt ook mee en verkleint de basislijst.',hintMid:'Heb je een tussenproduct of een lager wapentier al liggen? Vul het in, dan wordt het niet meer opnieuw berekend.',nothing:'Niets te kort',copied:'Gekopieerd ✓',blocked:'Kopiëren geblokkeerd',
 foot:'Itemdata en afbeeldingen: <a href="https://github.com/RaidTheory/arcraiders-data">RaidTheory/arcraiders-data</a> (MIT, community-data van arctracker.io), stand begin december 2026. Namen in het Engels zoals in de game. Bij een game-update kunnen recepten afwijken. Fan-made tool, niet verbonden aan Embark Studios.'},
-en:{sub:'Pick what you want to craft and see which base materials you need to gather.',hPlan:'What do you want to craft?',ph:'Search item, e.g. Anvil, Shield, Bandage…',planEmpty:'Nothing selected yet. Search for an item above and pick it from the list.',hNeed:'Required',tBase:'Base materials',tMid:'Intermediates',deep:'Break down fully to base materials',copy:'Copy shortage list',clr:'Clear stock',all:'All',
+en:{sub:'Pick what you want to craft and see which base materials you need to gather.',hPlan:'What do you want to craft?',ph:'Search item, e.g. Anvil, Shield, Bandage…',planEmpty:'Nothing selected yet. Search for an item above and pick it from the list.',hNeed:'Required',tBase:'Base materials',tMid:'Intermediates',tTree:'Breakdown',baseTag:'base material',crafts:n=>`${n} craft${n>1?'s':''}`,hintTree:'Full breakdown per item, from end product down to base materials. Click a step to expand or collapse it. Your stock is not subtracted here.',deep:'Break down fully to base materials',copy:'Copy shortage list',clr:'Clear stock',all:'All',
 syncLocal:'List saved on this device',syncOk:'Synced across your devices',syncFail:'Sync failed, saved locally',bp:'blueprint',none:'No items found',per:n=>`makes ${n} per craft`,bpNeed:'blueprint required',less:'Less',more:'More',qty:'Quantity',del:'remove',stock:'Stock',
 sShort:'materials short',sTot:'items left to gather',sMid:'intermediate crafts',emptyNeed:'Add an item to see the materials.',hMat:'Material',hNeedC:'Need',hHave:'Have',hShort:'Short',hMid:'Intermediate',hCrafts:'Crafts',noMid:'No intermediates needed: everything is made straight from base materials.',
 hintBase:'Enter what you have in your stash under "Have". Stock of intermediates (Intermediates tab) also counts and shrinks the base list.',hintMid:'Already have an intermediate or a lower weapon tier? Enter it and it will not be calculated again.',nothing:'Nothing short',copied:'Copied ✓',blocked:'Copy blocked',
@@ -204,18 +216,24 @@ function renderPlan(){
   <div class="qty"><button data-a="m" data-k="${k}" aria-label="${T('less')}">−</button><input type="number" min="1" inputmode="numeric" value="${x.q}" data-a="v" data-k="${k}" aria-label="${T('qty')} ${esc(i.n)}"><button data-a="p" data-k="${k}" aria-label="${T('more')}">+</button></div>
   <div class="rc">${Object.entries(i.rc).map(([r,n])=>`<span>${n}× ${esc(BY[r].n)}</span>`).join('')}<button class="x" data-a="d" data-k="${k}">${T('del')}</button></div></li>`}).join('')}
 function row(r,mid){const i=r.it,st=r.have?r.have:'';
-  return `<tr><td class="it">${ic(i,'s')}<span>${esc(i.n)}${mid?`<br><span class="meta">${esc(bench(i))}</span>`:''}</span></td>
+  return `<tr><td class="it"><div>${ic(i,'s')}<span>${esc(i.n)}${mid?`<br><span class="meta">${esc(bench(i))}</span>`:''}</span></div></td>
   <td class="n">${r.need}</td>
   <td class="n"><input type="number" min="0" inputmode="numeric" value="${st}" placeholder="0" data-s="${esc(i.id)}" aria-label="${T('stock')} ${esc(i.n)}"></td>
   ${mid?`<td class="n ${r.crafts?'':'done'}">${r.crafts?r.crafts+'×'+(i.q?` <span class="meta">(${r.crafts*i.q})</span>`:''):'✓'}</td>`:`<td class="n ${r.short?'short':'done'}">${r.short||'✓'}</td>`}</tr>`}
+function node(id,n,depth){const i=BY[id];
+  if(!S.deep&&depth>0||!i.rc)return `<li><div class="nd leaf"><b>${n}×</b>${ic(i,'s')}<span>${esc(i.n)} <span class="tag base">${T('baseTag')}</span></span></div></li>`;
+  const c=Math.ceil(n/(i.q||1));
+  const head=`<div class="nd"><b>${n}×</b>${ic(i,'s')}<span>${esc(i.n)}<br><span class="meta">${esc(bench(i))}${i.q||c>1?' · '+T('crafts')(c):''}</span></span></div>`;
+  return `<li><details ${depth<3?'open':''}><summary>${head}</summary><ul>${Object.entries(i.rc).map(([k,a])=>node(k,c*a,depth+1)).join('')}</ul></details></li>`}
 function renderNeed(){
   const {base,mid}=calc();
   const short=base.filter(r=>r.short),tot=short.reduce((a,r)=>a+r.short,0);
-  $('tBase').setAttribute('aria-pressed',S.view==='base');$('tMid').setAttribute('aria-pressed',S.view==='mid');
+  $('tBase').setAttribute('aria-pressed',S.view==='base');$('tTree').setAttribute('aria-pressed',S.view==='tree');$('tMid').setAttribute('aria-pressed',S.view==='mid');
   $('tMid').disabled=!S.deep;$('deep').checked=S.deep;
   $('sum').innerHTML=S.list.length?`<div class="${short.length?'bad':''}"><b>${short.length}</b>${T('sShort')}</div><div><b>${tot}</b>${T('sTot')}</div><div><b>${mid.reduce((a,r)=>a+r.crafts,0)}</b>${T('sMid')}</div>`:'';
   if(!S.list.length){$('out').innerHTML=`<div class="empty">${T('emptyNeed')}</div>`;$('hint').textContent='';return}
-  const v=S.deep?S.view:'base';
+  const v=S.deep||S.view==='tree'?S.view:'base';
+  if(v==='tree'){$('out').innerHTML=`<ul class="tree">${S.list.map(x=>node(x.id,x.q,0)).join('')}</ul>`;$('hint').textContent=T('hintTree');return}
   if(v==='base')$('out').innerHTML=`<table><thead><tr><th>${T('hMat')}</th><th class="n">${T('hNeedC')}</th><th class="n">${T('hHave')}</th><th class="n">${T('hShort')}</th></tr></thead><tbody>${base.map(r=>row(r)).join('')}</tbody></table>`;
   else $('out').innerHTML=mid.length?`<table><thead><tr><th>${T('hMid')}</th><th class="n">${T('hNeedC')}</th><th class="n">${T('hHave')}</th><th class="n">${T('hCrafts')}</th></tr></thead><tbody>${mid.map(r=>row(r,1)).join('')}</tbody></table>`:`<div class="empty">${T('noMid')}</div>`;
   $('hint').textContent=T(v==='base'?'hintBase':'hintMid');
@@ -240,6 +258,7 @@ $('plan').addEventListener('change',e=>{const t=e.target;if(t.dataset.a!=='v')re
 $('out').addEventListener('change',e=>{const t=e.target;if(!t.dataset.s)return;const v=Math.max(0,parseInt(t.value)||0);if(v)S.stock[t.dataset.s]=v;else delete S.stock[t.dataset.s];save();renderNeed()});
 $('deep').addEventListener('change',e=>{S.deep=e.target.checked;save();renderNeed()});
 $('tBase').addEventListener('click',()=>{S.view='base';save();renderNeed()});
+$('tTree').addEventListener('click',()=>{S.view='tree';save();renderNeed()});
 $('tMid').addEventListener('click',()=>{S.view='mid';save();renderNeed()});
 $('clr').addEventListener('click',()=>{S.stock={};save();renderNeed()});
 $('copy').addEventListener('click',async()=>{const {base}=calc();const t=base.filter(r=>r.short).map(r=>`${r.short}× ${r.it.n}`).join('\n')||T('nothing');
